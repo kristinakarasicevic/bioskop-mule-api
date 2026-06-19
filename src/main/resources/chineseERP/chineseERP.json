@@ -1,0 +1,34 @@
+[
+  {
+    "datum": "2026-09-01",
+    "filmID": 1,
+    "vremePocetka": "20:00",
+    "salaID": 1,
+    "cena": 1200,
+    "status": "new"
+  },
+  {
+    "datum": "2026-09-02",
+    "filmID": 2,
+    "vremePocetka": "18:00",
+    "salaID": 2,
+    "cena": 1600,
+    "status": "new"
+  },
+  {
+    "datum": "2026-09-01",
+    "filmID": 1,
+    "vremePocetka": "20:00",
+    "salaID": 1,
+    "cena": 1200,
+    "status": "new"
+  },
+  {
+    "datum": "2026-09-02",
+    "filmID": 2,
+    "vremePocetka": "18:00",
+    "salaID": 2,
+    "cena": 1600,
+    "status": "new"
+  }
+]

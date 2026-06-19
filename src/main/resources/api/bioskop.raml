@@ -1,0 +1,323 @@
+#%RAML 1.0
+title: Bioskop API
+version: v1
+baseUri: http://localhost:8081/api
+
+#-----------------------------------------------------------------------
+# TIPOVI PODATAKA
+#-----------------------------------------------------------------------
+types:
+  Film:
+    type: object
+    properties:
+      filmID?: integer
+      naziv: string
+      trajanje?: integer
+      opis?: string
+      zanrID?: integer
+      reziserID?: integer
+      aktivan: boolean
+      datumPremijere?: date-only
+      format:
+        type: string
+        enum: [ "2D", "3D" ]
+      updatedAt?: datetime
+
+  Projekcija:
+    type: object
+    properties:
+      projekcijaID?: integer
+      datum: date-only
+      filmID: integer
+      vremePocetka: string
+      salaID: integer
+      cena: number
+      status?:
+        type: string
+        enum: [ "new", "updated" ]
+
+  Sala:
+    type: object
+    properties:
+      salaID?: integer
+      nazivSale: string
+      brojMesta?: integer
+
+  Zanr:
+    type: object
+    properties:
+      zanrID?: integer
+      naziv: string
+
+  Reziser:
+    type: object
+    properties:
+      reziserID?: integer
+      ime: string
+      prezime: string
+
+  Error:
+    type: object
+    properties:
+      message: string
+
+#-----------------------------------------------------------------------
+# FILM  (analogno "Kupcu")
+#-----------------------------------------------------------------------
+/films:
+  get:
+    description: Vraca sve filmove. Opcioni header "aktivan" filtrira po statusu.
+    headers:
+      aktivan?:
+        type: string
+        description: Opcioni filter. Dozvoljene vrednosti su samo true i false.
+    responses:
+      200:
+        body:
+          application/json:
+            type: Film[]
+      400:
+        body:
+          application/json:
+            type: Error
+  post:
+    description: Dodaje novi film. Obradjuje duple unose (isti naziv).
+    body:
+      application/json:
+        type: Film
+    responses:
+      201:
+        body:
+          application/json:
+            type: Film
+      409:
+        body:
+          application/json:
+            type: Error
+  /{filmID}:
+    uriParameters:
+      filmID:
+        type: integer
+    get:
+      description: Vraca film po ID-ju i upisuje ga u fajl u radnom okruzenju.
+      responses:
+        200:
+          body:
+            application/json:
+              type: Film
+        404:
+          body:
+            application/json:
+              type: Error
+    put:
+      description: Azurira film po ID-ju (dodaje updatedAt). Ako ne postoji, kreira ga.
+      body:
+        application/json:
+          type: Film
+      responses:
+        200:
+          body:
+            application/json:
+              type: Film
+        201:
+          body:
+            application/json:
+              type: Film
+    delete:
+      description: Brise film po ID-ju.
+      responses:
+        204:
+        404:
+          body:
+            application/json:
+              type: Error
+
+#-----------------------------------------------------------------------
+# PROJEKCIJA  (analogno "Porudzbini")
+#-----------------------------------------------------------------------
+/projekcije:
+  get:
+    description: Vraca sve projekcije.
+    responses:
+      200:
+        body:
+          application/json:
+            type: Projekcija[]
+  post:
+    description: >
+      Kreira projekciju. status se postavlja na "new".
+      Svaka se upisuje u internalERP (XML). Ako je velika (status=new i cena>500)
+      upisuje se i u chineseERP (JSON), a cena se mnozi sa 2.
+    body:
+      application/json:
+        type: Projekcija
+    responses:
+      201:
+        body:
+          application/json:
+            type: Projekcija
+      409:
+        body:
+          application/json:
+            type: Error
+  /{projekcijaID}:
+    uriParameters:
+      projekcijaID:
+        type: integer
+    get:
+      responses:
+        200:
+          body:
+            application/json:
+              type: Projekcija
+        404:
+          body:
+            application/json:
+              type: Error
+    put:
+      description: Azurira projekciju. status se automatski postavlja na "updated". Upsert.
+      body:
+        application/json:
+          type: Projekcija
+      responses:
+        200:
+          body:
+            application/json:
+              type: Projekcija
+        201:
+          body:
+            application/json:
+              type: Projekcija
+    delete:
+      responses:
+        204:
+        404:
+          body:
+            application/json:
+              type: Error
+
+#-----------------------------------------------------------------------
+# OSTALO: samo CRUD
+#-----------------------------------------------------------------------
+/sale:
+  get:
+    responses:
+      200:
+        body:
+          application/json:
+            type: Sala[]
+  post:
+    body:
+      application/json:
+        type: Sala
+    responses:
+      201:
+  /{salaID}:
+    uriParameters:
+      salaID:
+        type: integer
+    get:
+      responses:
+        200:
+          body:
+            application/json:
+              type: Sala
+        404:
+          body:
+            application/json:
+              type: Error
+    put:
+      body:
+        application/json:
+          type: Sala
+      responses:
+        200:
+    delete:
+      responses:
+        204:
+        404:
+          body:
+            application/json:
+              type: Error
+
+/zanrovi:
+  get:
+    responses:
+      200:
+        body:
+          application/json:
+            type: Zanr[]
+  post:
+    body:
+      application/json:
+        type: Zanr
+    responses:
+      201:
+  /{zanrID}:
+    uriParameters:
+      zanrID:
+        type: integer
+    get:
+      responses:
+        200:
+          body:
+            application/json:
+              type: Zanr
+        404:
+          body:
+            application/json:
+              type: Error
+    put:
+      body:
+        application/json:
+          type: Zanr
+      responses:
+        200:
+    delete:
+      responses:
+        204:
+        404:
+          body:
+            application/json:
+              type: Error
+
+/reziseri:
+  get:
+    responses:
+      200:
+        body:
+          application/json:
+            type: Reziser[]
+  post:
+    body:
+      application/json:
+        type: Reziser
+    responses:
+      201:
+  /{reziserID}:
+    uriParameters:
+      reziserID:
+        type: integer
+    get:
+      responses:
+        200:
+          body:
+            application/json:
+              type: Reziser
+        404:
+          body:
+            application/json:
+              type: Error
+    put:
+      body:
+        application/json:
+          type: Reziser
+      responses:
+        200:
+    delete:
+      responses:
+        204:
+        404:
+          body:
+            application/json:
+              type: Error

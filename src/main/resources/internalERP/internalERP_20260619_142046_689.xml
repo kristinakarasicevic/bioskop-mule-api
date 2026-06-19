@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<projekcija>
+  <datum>2026-09-02</datum>
+  <filmID>2</filmID>
+  <vremePocetka>18:00</vremePocetka>
+  <salaID>2</salaID>
+  <cena>800</cena>
+  <status>new</status>
+</projekcija>

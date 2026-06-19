@@ -1,0 +1,1370 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:file="http://www.mulesoft.org/schema/mule/file"
+	xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd 
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd">
+	<http:listener-config
+		name="bioskop-httpListenerConfig">
+		<http:listener-connection host="0.0.0.0"
+			port="8081" />
+	</http:listener-config>
+	<apikit:config name="bioskop-config" api="bioskop.raml"
+		outboundHeadersMapName="outboundHeaders"
+		httpStatusVarName="httpStatus" />
+	<db:config name="Database_Config" doc:name="Database Config"
+		doc:id="de39b21b-bcc3-48ad-8993-7b7a1da9cb83">
+		<db:mssql-connection host="DESKTOP-USF9K4C"
+			port="1433" user="mule_user" password="Mule123!"
+			databaseName="bioskop">
+			<db:connection-properties>
+				<db:connection-property key="encrypt"
+					value="false" />
+				<db:connection-property
+					key="trustServerCertificate" value="true" />
+			</db:connection-properties>
+		</db:mssql-connection>
+	</db:config>
+	<file:config name="File_Config" doc:name="File Config"
+		doc:id="55f97c5e-8ed1-46ab-b6d9-618f0afcddb9">
+		<file:connection
+			workingDir="C:\Users\Kristina\AnypointStudio\studio-workspace\bioskop-api\src\main\resources" />
+	</file:config>
+	<flow name="bioskop-main">
+		<http:listener config-ref="bioskop-httpListenerConfig"
+			path="/api/*">
+			<http:response
+				statusCode="#[vars.httpStatus default 200]">
+				<http:headers>#[vars.outboundHeaders default {}]</http:headers>
+			</http:response>
+			<http:error-response
+				statusCode="#[vars.httpStatus default 500]">
+				<http:body>#[payload]</http:body>
+				<http:headers>#[vars.outboundHeaders default {}]</http:headers>
+			</http:error-response>
+		</http:listener>
+		<apikit:router config-ref="bioskop-config" />
+		<error-handler>
+			<on-error-propagate type="APIKIT:BAD_REQUEST">
+				<ee:transform doc:name="Transform Message">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Bad request"}]]></ee:set-payload>
+					</ee:message>
+					<ee:variables>
+						<ee:set-variable variableName="httpStatus">400
+						</ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+			</on-error-propagate>
+			<on-error-propagate type="APIKIT:NOT_FOUND">
+				<ee:transform doc:name="Transform Message">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+					</ee:message>
+					<ee:variables>
+						<ee:set-variable variableName="httpStatus">404
+						</ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+			</on-error-propagate>
+			<on-error-propagate
+				type="APIKIT:METHOD_NOT_ALLOWED">
+				<ee:transform doc:name="Transform Message">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Method not allowed"}]]></ee:set-payload>
+					</ee:message>
+					<ee:variables>
+						<ee:set-variable variableName="httpStatus">405
+						</ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+			</on-error-propagate>
+			<on-error-propagate type="APIKIT:NOT_ACCEPTABLE">
+				<ee:transform doc:name="Transform Message">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not acceptable"}]]></ee:set-payload>
+					</ee:message>
+					<ee:variables>
+						<ee:set-variable variableName="httpStatus">406
+						</ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+			</on-error-propagate>
+			<on-error-propagate
+				type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+				<ee:transform doc:name="Transform Message">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Unsupported media type"}]]></ee:set-payload>
+					</ee:message>
+					<ee:variables>
+						<ee:set-variable variableName="httpStatus">415
+						</ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+			</on-error-propagate>
+			<on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
+				<ee:transform doc:name="Transform Message">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not Implemented"}]]></ee:set-payload>
+					</ee:message>
+					<ee:variables>
+						<ee:set-variable variableName="httpStatus">501
+						</ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+			</on-error-propagate>
+		</error-handler>
+	</flow>
+	<flow name="bioskop-console">
+		<http:listener config-ref="bioskop-httpListenerConfig"
+			path="/console/*">
+			<http:response
+				statusCode="#[vars.httpStatus default 200]">
+				<http:headers>#[vars.outboundHeaders default {}]</http:headers>
+			</http:response>
+			<http:error-response
+				statusCode="#[vars.httpStatus default 500]">
+				<http:body>#[payload]</http:body>
+				<http:headers>#[vars.outboundHeaders default {}]</http:headers>
+			</http:error-response>
+		</http:listener>
+		<apikit:console config-ref="bioskop-config" />
+		<error-handler>
+			<on-error-propagate type="APIKIT:NOT_FOUND">
+				<ee:transform doc:name="Transform Message">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+					</ee:message>
+					<ee:variables>
+						<ee:set-variable variableName="httpStatus">404
+						</ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+			</on-error-propagate>
+		</error-handler>
+	</flow>
+	<flow name="put:\films\(filmID):application\json:bioskop-config">
+		<ee:transform doc:name="Transform Message">
+			<ee:variables>
+				<ee:set-variable variableName="filmID">attributes.uriParams.'filmID'
+				</ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<set-variable value="#[payload]" doc:name="noviPodaci"
+			variableName="noviPodaci" />
+		<db:select doc:name="Select" config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblFilm WHERE filmID = :filmID]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ filmID: vars.filmID }]]]></db:input-parameters>
+		</db:select>
+		<choice doc:name="Choice">
+			<when expression="#[isEmpty(payload)]">
+				<db:insert doc:name="Insert novi"
+					config-ref="Database_Config">
+					<db:sql><![CDATA[INSERT INTO tblFilm (naziv, trajanje, opis, zanrID, reziserID, aktivan, datumPremijere, format)
+VALUES (:naziv, :trajanje, :opis, :zanrID, :reziserID, :aktivan, :datumPremijere, :format)]]></db:sql>
+					<db:input-parameters><![CDATA[#[%dw 2.0
+output application/java
+---
+{
+  naziv: vars.noviPodaci.naziv,
+  trajanje: vars.noviPodaci.trajanje,
+  opis: vars.noviPodaci.opis,
+  zanrID: vars.noviPodaci.zanrID,
+  reziserID: vars.noviPodaci.reziserID,
+  aktivan: vars.noviPodaci.aktivan default false,
+  datumPremijere: vars.noviPodaci.datumPremijere,
+  format: vars.noviPodaci.format
+}]]]></db:input-parameters>
+				</db:insert>
+				<set-variable value="#[201]" doc:name="status 201"
+					variableName="httpStatus" />
+				<ee:transform doc:name="Odgovor INSERT">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Film nije postojao, kreiran je novi." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<db:update doc:name="Update" config-ref="Database_Config">
+					<db:sql><![CDATA[UPDATE tblFilm
+SET naziv = :naziv, trajanje = :trajanje, opis = :opis,
+    zanrID = :zanrID, reziserID = :reziserID, aktivan = :aktivan,
+    datumPremijere = :datumPremijere, format = :format,
+    updatedAt = GETDATE()
+WHERE filmID = :filmID]]></db:sql>
+					<db:input-parameters><![CDATA[#[%dw 2.0
+output application/java
+---
+{
+  naziv: vars.noviPodaci.naziv,
+  trajanje: vars.noviPodaci.trajanje,
+  opis: vars.noviPodaci.opis,
+  zanrID: vars.noviPodaci.zanrID,
+  reziserID: vars.noviPodaci.reziserID,
+  aktivan: vars.noviPodaci.aktivan default false,
+  datumPremijere: vars.noviPodaci.datumPremijere,
+  format: vars.noviPodaci.format,
+  filmID: vars.filmID
+}]]]></db:input-parameters>
+				</db:update>
+				<set-variable value="#[200]" doc:name="status 200"
+					variableName="httpStatus" />
+				<ee:transform doc:name="Odgovor UPDATE">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Film uspešno ažuriran." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+		<error-handler>
+			<on-error-continue type="DB:QUERY_EXECUTION"
+				doc:name="Duplikat 409">
+				<set-variable value="#[409]" doc:name="status 409"
+					variableName="httpStatus" />
+				<ee:transform doc:name="Odgovor duplikat">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Film sa tim nazivom već postoji." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow
+		name="put:\projekcije\(projekcijaID):application\json:bioskop-config">
+		<ee:transform doc:name="Transform Message">
+			<ee:variables>
+				<ee:set-variable variableName="projekcijaID">attributes.uriParams.'projekcijaID'
+				</ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<set-variable value="#[payload]" doc:name="noviPodaci"
+			variableName="noviPodaci" />
+		<db:select doc:name="Select" config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblProjekcija WHERE projekcijaID = :projekcijaID]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ projekcijaID: vars.projekcijaID }]]]></db:input-parameters>
+		</db:select>
+		<choice doc:name="Choice">
+			<when expression="#[isEmpty(payload)]">
+				<db:insert doc:name="Insert novi"
+					config-ref="Database_Config">
+					<db:sql><![CDATA[INSERT INTO tblProjekcija (datum, filmID, vremePocetka, salaID, cena, [status])
+VALUES (:datum, :filmID, :vremePocetka, :salaID, :cena, :status)]]></db:sql>
+					<db:input-parameters><![CDATA[#[%dw 2.0
+output application/java
+---
+{
+  datum: vars.noviPodaci.datum,
+  filmID: vars.noviPodaci.filmID,
+  vremePocetka: vars.noviPodaci.vremePocetka,
+  salaID: vars.noviPodaci.salaID,
+  cena: vars.noviPodaci.cena,
+  status: "new"
+}]]]></db:input-parameters>
+				</db:insert>
+				<set-variable value="#[201]" doc:name="status 201"
+					variableName="httpStatus" />
+				<ee:transform doc:name="Odgovor INSERT">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Projekcija nije postojala, kreirana je nova." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<db:update doc:name="Update" config-ref="Database_Config">
+					<db:sql><![CDATA[UPDATE tblProjekcija
+SET datum = :datum, filmID = :filmID, vremePocetka = :vremePocetka,
+    salaID = :salaID, cena = :cena, [status] = 'updated'
+WHERE projekcijaID = :projekcijaID]]></db:sql>
+					<db:input-parameters><![CDATA[#[%dw 2.0
+output application/java
+---
+{
+  datum: vars.noviPodaci.datum,
+  filmID: vars.noviPodaci.filmID,
+  vremePocetka: vars.noviPodaci.vremePocetka,
+  salaID: vars.noviPodaci.salaID,
+  cena: vars.noviPodaci.cena,
+  projekcijaID: vars.projekcijaID
+}]]]></db:input-parameters>
+				</db:update>
+				<set-variable value="#[200]" doc:name="status 200"
+					variableName="httpStatus" />
+				<ee:transform doc:name="Odgovor UPDATE">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Projekcija uspešno ažurirana (status = updated)." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+		<error-handler>
+			<on-error-continue type="DB:QUERY_EXECUTION"
+				doc:name="Greska baze">
+				<set-variable value="#[409]" doc:name="status 409"
+					variableName="httpStatus" />
+				<ee:transform doc:name="Odgovor greska">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Greška pri ažuriranju projekcije (proveri filmID/salaID)." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow
+		name="put:\reziseri\(reziserID):application\json:bioskop-config">
+		<ee:transform>
+			<ee:variables>
+				<ee:set-variable variableName="reziserID">attributes.uriParams.'reziserID'
+				</ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<set-variable value="#[payload]"
+			variableName="noviPodaci" />
+		<db:select config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblReziser WHERE reziserID = :reziserID]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ reziserID: vars.reziserID }]]]></db:input-parameters>
+		</db:select>
+		<choice>
+			<when expression="#[isEmpty(payload)]">
+				<db:insert config-ref="Database_Config">
+					<db:sql><![CDATA[INSERT INTO tblReziser (ime, prezime) VALUES (:ime, :prezime)]]></db:sql>
+					<db:input-parameters><![CDATA[#[{ ime: vars.noviPodaci.ime, prezime: vars.noviPodaci.prezime }]]]></db:input-parameters>
+				</db:insert>
+				<set-variable value="#[201]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Reziser nije postojao, kreiran je novi." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<db:update config-ref="Database_Config">
+					<db:sql><![CDATA[UPDATE tblReziser SET ime = :ime, prezime = :prezime WHERE reziserID = :reziserID]]></db:sql>
+					<db:input-parameters><![CDATA[#[{ ime: vars.noviPodaci.ime, prezime: vars.noviPodaci.prezime, reziserID: vars.reziserID }]]]></db:input-parameters>
+				</db:update>
+				<set-variable value="#[200]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Reziser uspešno ažuriran." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+		<error-handler>
+			<on-error-continue type="DB:QUERY_EXECUTION">
+				<set-variable value="#[409]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Greška pri ažuriranju rezisera." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+
+	<flow name="put:\sale\(salaID):application\json:bioskop-config">
+		<ee:transform>
+			<ee:variables>
+				<ee:set-variable variableName="salaID">attributes.uriParams.'salaID'
+				</ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<set-variable value="#[payload]"
+			variableName="noviPodaci" />
+		<db:select config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblSala WHERE salaID = :salaID]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ salaID: vars.salaID }]]]></db:input-parameters>
+		</db:select>
+		<choice>
+			<when expression="#[isEmpty(payload)]">
+				<db:insert config-ref="Database_Config">
+					<db:sql><![CDATA[INSERT INTO tblSala (nazivSale, brojMesta) VALUES (:nazivSale, :brojMesta)]]></db:sql>
+					<db:input-parameters><![CDATA[#[{ nazivSale: vars.noviPodaci.nazivSale, brojMesta: vars.noviPodaci.brojMesta }]]]></db:input-parameters>
+				</db:insert>
+				<set-variable value="#[201]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Sala nije postojala, kreirana je nova." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<db:update config-ref="Database_Config">
+					<db:sql><![CDATA[UPDATE tblSala SET nazivSale = :nazivSale, brojMesta = :brojMesta WHERE salaID = :salaID]]></db:sql>
+					<db:input-parameters><![CDATA[#[{ nazivSale: vars.noviPodaci.nazivSale, brojMesta: vars.noviPodaci.brojMesta, salaID: vars.salaID }]]]></db:input-parameters>
+				</db:update>
+				<set-variable value="#[200]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Sala uspešno ažurirana." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+		<error-handler>
+			<on-error-continue type="DB:QUERY_EXECUTION">
+				<set-variable value="#[409]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Sala sa tim nazivom već postoji." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="put:\zanrovi\(zanrID):application\json:bioskop-config">
+		<ee:transform>
+			<ee:variables>
+				<ee:set-variable variableName="zanrID">attributes.uriParams.'zanrID'
+				</ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<set-variable value="#[payload]"
+			variableName="noviPodaci" />
+		<db:select config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblZanr WHERE zanrID = :zanrID]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ zanrID: vars.zanrID }]]]></db:input-parameters>
+		</db:select>
+		<choice>
+			<when expression="#[isEmpty(payload)]">
+				<db:insert config-ref="Database_Config">
+					<db:sql><![CDATA[INSERT INTO tblZanr (naziv) VALUES (:naziv)]]></db:sql>
+					<db:input-parameters><![CDATA[#[{ naziv: vars.noviPodaci.naziv }]]]></db:input-parameters>
+				</db:insert>
+				<set-variable value="#[201]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Žanr nije postojao, kreiran je novi." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<db:update config-ref="Database_Config">
+					<db:sql><![CDATA[UPDATE tblZanr SET naziv = :naziv WHERE zanrID = :zanrID]]></db:sql>
+					<db:input-parameters><![CDATA[#[{ naziv: vars.noviPodaci.naziv, zanrID: vars.zanrID }]]]></db:input-parameters>
+				</db:update>
+				<set-variable value="#[200]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Žanr uspešno ažuriran." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+	</flow>
+	<flow name="delete:\films\(filmID):bioskop-config">
+		<ee:transform doc:name="Transform Message">
+			<ee:variables>
+				<ee:set-variable variableName="filmID">attributes.uriParams.'filmID'
+				</ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<db:select doc:name="Provera postoji"
+			config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblFilm WHERE filmID = :filmID]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ filmID: vars.filmID }]]]></db:input-parameters>
+		</db:select>
+		<choice doc:name="Choice">
+			<when expression="#[isEmpty(payload)]">
+				<set-variable value="#[404]" doc:name="status 404"
+					variableName="httpStatus" />
+				<ee:transform doc:name="Nije pronadjen">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Film nije pronađen." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<db:delete doc:name="Delete" config-ref="Database_Config">
+					<db:sql><![CDATA[DELETE FROM tblFilm WHERE filmID = :filmID]]></db:sql>
+					<db:input-parameters><![CDATA[#[{ filmID: vars.filmID }]]]></db:input-parameters>
+				</db:delete>
+				<set-variable value="#[200]" doc:name="status 200"
+					variableName="httpStatus" />
+				<ee:transform doc:name="Obrisano">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Film uspešno obrisan." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+		<error-handler>
+			<on-error-continue type="DB:QUERY_EXECUTION"
+				doc:name="FK greska">
+				<set-variable value="#[409]" doc:name="status 409"
+					variableName="httpStatus" />
+				<ee:transform doc:name="Ne moze brisanje">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Film se ne može obrisati jer ima vezane projekcije." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="delete:\projekcije\(projekcijaID):bioskop-config">
+		<ee:transform doc:name="Transform Message">
+			<ee:variables>
+				<ee:set-variable variableName="projekcijaID">attributes.uriParams.'projekcijaID'
+				</ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<db:select doc:name="Provera postoji"
+			config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblProjekcija WHERE projekcijaID = :projekcijaID]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ projekcijaID: vars.projekcijaID }]]]></db:input-parameters>
+		</db:select>
+		<choice doc:name="Choice">
+			<when expression="#[isEmpty(payload)]">
+				<set-variable value="#[404]" doc:name="status 404"
+					variableName="httpStatus" />
+				<ee:transform doc:name="Nije pronadjena">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Projekcija nije pronađena." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<db:delete doc:name="Delete" config-ref="Database_Config">
+					<db:sql><![CDATA[DELETE FROM tblProjekcija WHERE projekcijaID = :projekcijaID]]></db:sql>
+					<db:input-parameters><![CDATA[#[{ projekcijaID: vars.projekcijaID }]]]></db:input-parameters>
+				</db:delete>
+				<set-variable value="#[200]" doc:name="status 200"
+					variableName="httpStatus" />
+				<ee:transform doc:name="Obrisano">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Projekcija uspešno obrisana." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+		<error-handler>
+			<on-error-continue type="DB:QUERY_EXECUTION"
+				doc:name="FK greska">
+				<set-variable value="#[409]" doc:name="status 409"
+					variableName="httpStatus" />
+				<ee:transform doc:name="Ne moze brisanje">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Projekcija se ne može obrisati jer ima vezane karte ili rezervacije." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="delete:\reziseri\(reziserID):bioskop-config">
+		<ee:transform>
+			<ee:variables>
+				<ee:set-variable variableName="reziserID">attributes.uriParams.'reziserID'
+				</ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<db:select config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblReziser WHERE reziserID = :reziserID]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ reziserID: vars.reziserID }]]]></db:input-parameters>
+		</db:select>
+		<choice>
+			<when expression="#[isEmpty(payload)]">
+				<set-variable value="#[404]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Reziser nije pronađen." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<db:delete config-ref="Database_Config">
+					<db:sql><![CDATA[DELETE FROM tblReziser WHERE reziserID = :reziserID]]></db:sql>
+					<db:input-parameters><![CDATA[#[{ reziserID: vars.reziserID }]]]></db:input-parameters>
+				</db:delete>
+				<set-variable value="#[200]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Reziser uspešno obrisan." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+		<error-handler>
+			<on-error-continue type="DB:QUERY_EXECUTION">
+				<set-variable value="#[409]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Reziser se ne može obrisati jer ima vezane filmove." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="delete:\sale\(salaID):bioskop-config">
+		<ee:transform>
+			<ee:variables>
+				<ee:set-variable variableName="salaID">attributes.uriParams.'salaID'
+				</ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<db:select config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblSala WHERE salaID = :salaID]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ salaID: vars.salaID }]]]></db:input-parameters>
+		</db:select>
+		<choice>
+			<when expression="#[isEmpty(payload)]">
+				<set-variable value="#[404]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Sala nije pronađena." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<db:delete config-ref="Database_Config">
+					<db:sql><![CDATA[DELETE FROM tblSala WHERE salaID = :salaID]]></db:sql>
+					<db:input-parameters><![CDATA[#[{ salaID: vars.salaID }]]]></db:input-parameters>
+				</db:delete>
+				<set-variable value="#[200]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Sala uspešno obrisana." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+		<error-handler>
+			<on-error-continue type="DB:QUERY_EXECUTION">
+				<set-variable value="#[409]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Sala se ne može obrisati jer ima vezane projekcije ili mesta." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="delete:\zanrovi\(zanrID):bioskop-config">
+		<ee:transform>
+			<ee:variables>
+				<ee:set-variable variableName="zanrID">attributes.uriParams.'zanrID'
+				</ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<db:select config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblZanr WHERE zanrID = :zanrID]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ zanrID: vars.zanrID }]]]></db:input-parameters>
+		</db:select>
+		<choice>
+			<when expression="#[isEmpty(payload)]">
+				<set-variable value="#[404]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Žanr nije pronađen." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<db:delete config-ref="Database_Config">
+					<db:sql><![CDATA[DELETE FROM tblZanr WHERE zanrID = :zanrID]]></db:sql>
+					<db:input-parameters><![CDATA[#[{ zanrID: vars.zanrID }]]]></db:input-parameters>
+				</db:delete>
+				<set-variable value="#[200]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Žanr uspešno obrisan." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+		<error-handler>
+			<on-error-continue type="DB:QUERY_EXECUTION">
+				<set-variable value="#[409]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Žanr se ne može obrisati jer ima vezane filmove." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="get:\films:bioskop-config">
+		<choice doc:name="Choice"
+			doc:id="1678da4b-acc3-4077-b601-ef85eb31620d">
+			<when
+				expression='#[attributes.headers.aktivan != null and attributes.headers.aktivan != "true" and attributes.headers.aktivan != "false"]'>
+				<set-variable value="#[400]" doc:name="Set Variable"
+					doc:id="4b8c503c-9f96-42e0-be89-2d5e48cdcbc8"
+					variableName="httpStatus" />
+				<set-payload
+					value="#[output application/json --- { message: &quot;Nevalidna vrednost headera 'aktivan'. Dozvoljeno je samo true ili false.&quot; }]"
+					doc:name="Set Payload"
+					doc:id="1c687348-9f23-438e-b4e4-a3f68f192024" />
+			</when>
+			<otherwise>
+				<db:select doc:name="Select"
+					doc:id="8b0d0824-b732-4773-95a7-d1bcc353ef68"
+					config-ref="Database_Config">
+					<db:sql><![CDATA[SELECT * FROM tblFilm
+WHERE (:aktivan IS NULL OR aktivan = :aktivan)]]></db:sql>
+					<db:input-parameters><![CDATA[#[%dw 2.0
+output application/java
+---
+{
+  aktivan: if (attributes.headers.aktivan == "true") true 
+           else if (attributes.headers.aktivan == "false") false 
+           else null
+}]]]></db:input-parameters>
+				</db:select>
+				<ee:transform doc:name="Transform Message"
+					doc:id="c71d2e52-9db5-4ec9-b4f5-a8c1cfa26f57">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+	</flow>
+	<flow name="get:\projekcije:bioskop-config">
+		<db:select doc:name="Select svi"
+			config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblProjekcija]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="To JSON">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="get:\reziseri:bioskop-config">
+		<db:select doc:name="Svi" config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblReziser]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="JSON">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="get:\sale:bioskop-config">
+		<db:select doc:name="Svi" config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblSala]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="JSON">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="get:\zanrovi:bioskop-config">
+		<db:select doc:name="Svi" config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblZanr]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="JSON">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="get:\films\(filmID):bioskop-config">
+		<ee:transform doc:name="Transform Message">
+			<ee:variables>
+				<ee:set-variable variableName="filmID">attributes.uriParams.'filmID'
+				</ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<db:select doc:name="Select"
+			doc:id="dcfb9a24-af10-4e4e-8c0f-0e051ef144ab"
+			config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblFilm WHERE filmID = :filmID]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ filmID: vars.filmID }]]]></db:input-parameters>
+		</db:select>
+		<choice doc:name="Choice"
+			doc:id="b9ad2443-76b0-4b28-bf6a-409a7eb4aaea">
+			<when expression="#[isEmpty(payload)]">
+				<set-variable value="#[404]" doc:name="Set Variable"
+					doc:id="ff0208a7-2752-4353-bc12-9970dbd4f56f"
+					variableName="httpStatus" />
+				<set-payload
+					value='#[output application/json --- { message: "Film nije pronađen." }]'
+					doc:name="Set Payload"
+					doc:id="dfeb294e-5da7-42cb-9043-2d85e52ee4fd" />
+			</when>
+			<otherwise>
+    <set-variable value="#[payload[0]]" doc:name="filmPodaci" variableName="filmPodaci"/>
+    <try doc:name="Citaj postojeci filmovi">
+        <file:read doc:name="Read filmovi" config-ref="File_Config" path="films/filmovi.json"/>
+        <ee:transform doc:name="Postojeci niz u var">
+            <ee:variables>
+                <ee:set-variable variableName="filmoviPostojeci"><![CDATA[%dw 2.0
+output application/java
+---
+payload]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <error-handler>
+            <on-error-continue type="ANY">
+                <ee:transform doc:name="Prazan niz">
+                    <ee:variables>
+                        <ee:set-variable variableName="filmoviPostojeci"><![CDATA[%dw 2.0
+output application/java
+---
+[]]]></ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-continue>
+        </error-handler>
+    </try>
+    <file:write doc:name="Write u fajl" config-ref="File_Config"
+                path="films/filmovi.json" mode="OVERWRITE">
+        <file:content><![CDATA[#[%dw 2.0
+output application/json
+---
+vars.filmoviPostojeci ++ [vars.filmPodaci]]]]></file:content>
+    </file:write>
+    <ee:transform doc:name="Odgovor">
+        <ee:message>
+            <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+vars.filmPodaci]]></ee:set-payload>
+        </ee:message>
+    </ee:transform>
+</otherwise>
+		</choice>
+	</flow>
+	<flow name="get:\projekcije\(projekcijaID):bioskop-config">
+		<ee:transform doc:name="Transform Message">
+			<ee:variables>
+				<ee:set-variable variableName="projekcijaID">attributes.uriParams.'projekcijaID'
+				</ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<db:select doc:name="Select" config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblProjekcija WHERE projekcijaID = :projekcijaID]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ projekcijaID: vars.projekcijaID }]]]></db:input-parameters>
+		</db:select>
+		<choice doc:name="Choice">
+			<when expression="#[isEmpty(payload)]">
+				<set-variable value="#[404]" doc:name="status 404"
+					variableName="httpStatus" />
+				<ee:transform doc:name="Nije pronadjena">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Projekcija nije pronađena." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<ee:transform doc:name="Odgovor">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload[0]]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+	</flow>
+	<flow name="get:\reziseri\(reziserID):bioskop-config">
+		<ee:transform>
+			<ee:variables>
+				<ee:set-variable variableName="reziserID">attributes.uriParams.'reziserID'
+				</ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<db:select config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblReziser WHERE reziserID = :reziserID]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ reziserID: vars.reziserID }]]]></db:input-parameters>
+		</db:select>
+		<choice>
+			<when expression="#[isEmpty(payload)]">
+				<set-variable value="#[404]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Reziser nije pronađen." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload[0]]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+	</flow>
+	<flow name="get:\sale\(salaID):bioskop-config">
+		<ee:transform>
+			<ee:variables>
+				<ee:set-variable variableName="salaID">attributes.uriParams.'salaID'
+				</ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<db:select doc:name="Po ID" config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblSala WHERE salaID = :salaID]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ salaID: vars.salaID }]]]></db:input-parameters>
+		</db:select>
+		<choice>
+			<when expression="#[isEmpty(payload)]">
+				<set-variable value="#[404]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Sala nije pronađena." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload[0]]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+	</flow>
+	<flow name="get:\zanrovi\(zanrID):bioskop-config">
+		<ee:transform>
+			<ee:variables>
+				<ee:set-variable variableName="zanrID">attributes.uriParams.'zanrID'
+				</ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<db:select config-ref="Database_Config">
+			<db:sql><![CDATA[SELECT * FROM tblZanr WHERE zanrID = :zanrID]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ zanrID: vars.zanrID }]]]></db:input-parameters>
+		</db:select>
+		<choice>
+			<when expression="#[isEmpty(payload)]">
+				<set-variable value="#[404]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Žanr nije pronađen." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload[0]]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+	</flow>
+	<flow name="post:\films:application\json:bioskop-config">
+		<db:insert doc:name="Insert"
+			doc:id="5f855872-5fd8-4d4d-9b5c-52d3c86b3114"
+			config-ref="Database_Config">
+			<db:sql><![CDATA[INSERT INTO tblFilm (naziv, trajanje, opis, zanrID, reziserID, aktivan, datumPremijere, format)
+     VALUES (:naziv, :trajanje, :opis, :zanrID, :reziserID, :aktivan, :datumPremijere, :format)]]></db:sql>
+			<db:input-parameters><![CDATA[#[%dw 2.0
+output application/java
+---
+{
+  naziv: payload.naziv,
+  trajanje: payload.trajanje,
+  opis: payload.opis,
+  zanrID: payload.zanrID,
+  reziserID: payload.reziserID,
+  aktivan: payload.aktivan default false,
+  datumPremijere: payload.datumPremijere,
+  format: payload.format
+}]]]></db:input-parameters>
+		</db:insert>
+		<set-variable value="#[201]" doc:name="Set Variable"
+			doc:id="f437de43-843f-4211-bd56-db94d6f9b85d"
+			variableName="httpStatus" />
+		<ee:transform doc:name="Transform Message"
+			doc:id="bed0b770-47f4-46d6-97b1-e4eb5417a278">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Film uspešno dodat" }]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler>
+			<on-error-continue enableNotifications="true"
+				logException="true" doc:name="On Error Continue"
+				doc:id="a7dd7f35-710c-41a5-b143-3b194644f39f"
+				type="DB:QUERY_EXECUTION">
+				<set-variable value="#[409]" doc:name="Set Variable"
+					doc:id="e9f21315-b094-45f4-915d-4482262874fd"
+					variableName="httpStatus" />
+				<ee:transform doc:name="Transform Message"
+					doc:id="cd908c55-9aaf-4ca4-9ddd-99840b233237">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+   output application/json
+   ---
+   { message: "Film sa tim nazivom već postoji." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="post:\projekcije:application\json:bioskop-config">
+		<ee:transform doc:name="Pripremi podatke">
+			<ee:variables>
+				<ee:set-variable variableName="velika"><![CDATA[%dw 2.0
+output application/java
+---
+(payload.status default "new") == "new" and payload.cena > 500]]></ee:set-variable>
+				<ee:set-variable variableName="cenaOriginal"><![CDATA[%dw 2.0
+output application/java
+---
+payload.cena]]></ee:set-variable>
+				<ee:set-variable variableName="projekcija"><![CDATA[%dw 2.0
+output application/java
+---
+{
+  datum: payload.datum,
+  filmID: payload.filmID,
+  vremePocetka: payload.vremePocetka,
+  salaID: payload.salaID,
+  cena: if ((payload.status default "new") == "new" and payload.cena > 500) payload.cena * 2 else payload.cena,
+  status: "new"
+}]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<db:insert doc:name="Insert projekcija"
+			config-ref="Database_Config">
+			<db:sql><![CDATA[INSERT INTO tblProjekcija (datum, filmID, vremePocetka, salaID, cena, [status])
+VALUES (:datum, :filmID, :vremePocetka, :salaID, :cena, :status)]]></db:sql>
+			<db:input-parameters><![CDATA[#[%dw 2.0
+output application/java
+---
+{
+  datum: vars.projekcija.datum,
+  filmID: vars.projekcija.filmID,
+  vremePocetka: vars.projekcija.vremePocetka,
+  salaID: vars.projekcija.salaID,
+  cena: vars.projekcija.cena,
+  status: vars.projekcija.status
+}]]]></db:input-parameters>
+		</db:insert>
+		<file:write doc:name="internalERP XML"
+			config-ref="File_Config"
+			path='#["internalERP/internalERP_" ++ (now() as String {format: "yyyyMMdd_HHmmss_SSS"}) ++ ".xml"]'>
+			<file:content><![CDATA[#[%dw 2.0
+output application/xml
+---
+{
+  projekcija: {
+    datum: vars.projekcija.datum,
+    filmID: vars.projekcija.filmID,
+    vremePocetka: vars.projekcija.vremePocetka,
+    salaID: vars.projekcija.salaID,
+    cena: vars.cenaOriginal,
+    status: vars.projekcija.status
+  }
+}]]]></file:content>
+		</file:write>
+		<choice doc:name="Da li velika">
+			<when expression="#[vars.velika]">
+				<try doc:name="Citaj postojeci chineseERP">
+					<file:read doc:name="Read chineseERP"
+						config-ref="File_Config" path="chineseERP/chineseERP.json" />
+					<ee:transform doc:name="Postojeci niz u var">
+						<ee:variables>
+							<ee:set-variable variableName="chinesePostojeci"><![CDATA[%dw 2.0
+output application/java
+---
+payload]]></ee:set-variable>
+						</ee:variables>
+					</ee:transform>
+					<error-handler>
+						<on-error-continue type="ANY">
+							<ee:transform doc:name="Prazan niz">
+								<ee:variables>
+									<ee:set-variable
+										variableName="chinesePostojeci"><![CDATA[%dw 2.0
+output application/java
+---
+[]]]></ee:set-variable>
+								</ee:variables>
+							</ee:transform>
+						</on-error-continue>
+					</error-handler>
+				</try>
+				<file:write doc:name="chineseERP JSON"
+					config-ref="File_Config" path="chineseERP/chineseERP.json"
+					mode="OVERWRITE">
+					<file:content><![CDATA[#[%dw 2.0
+output application/json
+---
+vars.chinesePostojeci ++ [{
+  datum: vars.projekcija.datum,
+  filmID: vars.projekcija.filmID,
+  vremePocetka: vars.projekcija.vremePocetka,
+  salaID: vars.projekcija.salaID,
+  cena: vars.projekcija.cena,
+  status: vars.projekcija.status
+}]]]]></file:content>
+				</file:write>
+			</when>
+			<otherwise>
+				<logger level="INFO"
+					message="Mala projekcija - samo internalERP" />
+			</otherwise>
+		</choice>
+		<set-variable value="#[201]" doc:name="status 201"
+			variableName="httpStatus" />
+		<ee:transform doc:name="Odgovor">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "Projekcija uspešno kreirana.",
+  velika: vars.velika,
+  cena: vars.projekcija.cena
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler>
+			<on-error-continue type="DB:QUERY_EXECUTION"
+				doc:name="Greska baze">
+				<set-variable value="#[409]" doc:name="status 409"
+					variableName="httpStatus" />
+				<ee:transform doc:name="Odgovor greska">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Greška pri upisu projekcije (proveri filmID/salaID)." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="post:\reziseri:application\json:bioskop-config">
+		<db:insert config-ref="Database_Config">
+			<db:sql><![CDATA[INSERT INTO tblReziser (ime, prezime) VALUES (:ime, :prezime)]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ ime: payload.ime, prezime: payload.prezime }]]]></db:input-parameters>
+		</db:insert>
+		<set-variable value="#[201]" variableName="httpStatus" />
+		<ee:transform>
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Reziser uspešno dodat." }]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler>
+			<on-error-continue type="DB:QUERY_EXECUTION">
+				<set-variable value="#[409]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Greška pri dodavanju rezisera." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="post:\sale:application\json:bioskop-config">
+		<db:insert doc:name="Insert" config-ref="Database_Config">
+			<db:sql><![CDATA[INSERT INTO tblSala (nazivSale, brojMesta) VALUES (:nazivSale, :brojMesta)]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ nazivSale: payload.nazivSale, brojMesta: payload.brojMesta }]]]></db:input-parameters>
+		</db:insert>
+		<set-variable value="#[201]" variableName="httpStatus" />
+		<ee:transform>
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Sala uspešno dodata." }]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler>
+			<on-error-continue type="DB:QUERY_EXECUTION">
+				<set-variable value="#[409]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Sala sa tim nazivom već postoji." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	<flow name="post:\zanrovi:application\json:bioskop-config">
+		<db:insert config-ref="Database_Config">
+			<db:sql><![CDATA[INSERT INTO tblZanr (naziv) VALUES (:naziv)]]></db:sql>
+			<db:input-parameters><![CDATA[#[{ naziv: payload.naziv }]]]></db:input-parameters>
+		</db:insert>
+		<set-variable value="#[201]" variableName="httpStatus" />
+		<ee:transform>
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Žanr uspešno dodat." }]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler>
+			<on-error-continue type="DB:QUERY_EXECUTION">
+				<set-variable value="#[409]" variableName="httpStatus" />
+				<ee:transform>
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ message: "Greška pri dodavanju žanra." }]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+</mule>

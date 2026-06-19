@@ -1,0 +1,74 @@
+[
+  {
+    "filmID": 1,
+    "naziv": "Oppenheimer",
+    "trajanje": 180,
+    "opis": "Biografska drama",
+    "zanrID": 2,
+    "reziserID": 1,
+    "aktivan": true,
+    "datumPremijere": "2023-07-21",
+    "format": "2D",
+    "updatedAt": null
+  },
+  {
+    "filmID": 2,
+    "naziv": "Barbie",
+    "trajanje": 114,
+    "opis": "Komedija",
+    "zanrID": 3,
+    "reziserID": 2,
+    "aktivan": false,
+    "datumPremijere": "2023-07-21",
+    "format": "3D",
+    "updatedAt": null
+  },
+  {
+    "filmID": 3,
+    "naziv": "Inception",
+    "trajanje": 148,
+    "opis": "Sci-fi triler",
+    "zanrID": 5,
+    "reziserID": 1,
+    "aktivan": true,
+    "datumPremijere": "2010-07-16",
+    "format": "2D",
+    "updatedAt": null
+  },
+  {
+    "filmID": 3,
+    "naziv": "Inception",
+    "trajanje": 148,
+    "opis": "Sci-fi triler",
+    "zanrID": 5,
+    "reziserID": 1,
+    "aktivan": true,
+    "datumPremijere": "2010-07-16",
+    "format": "2D",
+    "updatedAt": null
+  },
+  {
+    "filmID": 3,
+    "naziv": "Inception",
+    "trajanje": 148,
+    "opis": "Sci-fi triler",
+    "zanrID": 5,
+    "reziserID": 1,
+    "aktivan": true,
+    "datumPremijere": "2010-07-16",
+    "format": "2D",
+    "updatedAt": null
+  },
+  {
+    "filmID": 1,
+    "naziv": "Oppenheimer",
+    "trajanje": 180,
+    "opis": "Biografska drama",
+    "zanrID": 2,
+    "reziserID": 1,
+    "aktivan": true,
+    "datumPremijere": "2023-07-21",
+    "format": "2D",
+    "updatedAt": null
+  }
+]
